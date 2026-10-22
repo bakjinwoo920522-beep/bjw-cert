@@ -4274,6 +4274,7 @@ const TITLES = { dash:['대시보드','오늘 해야 할 일과 전체 현황'],
   mail:['메일','센터 메일함 · info@parkjinwoohtc.com'],
   setting:['설정·연결','계정, 채널, 보안 규칙'] };
 function go(p){
+  if(window.__canSee && !window.__canSee(p)) return;   // 역할별 접근 차단
   if(p === 'mail'){ window.open('http://webmail.jinwoo92.cafe24.com/user/mail/main.php?page=list&mbox=INBOX', '_blank', 'noopener'); return; }
   $$('#nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
   $$('.page').forEach(s => s.classList.toggle('on', s.id === 'p-'+p));
@@ -4386,6 +4387,7 @@ async function loadCounts(){
   const tb = $('#dashCounts'); tb.innerHTML = '';
   let pending = 0;
   for(const [c, label, tab] of COUNT_DEFS){
+    if(window.__canSee && !window.__canSee(tab)) continue;   // 역할별 숨김
     let n = '—';
     try { n = (await getCountFromServer(collection(db, c))).data().count; }
     catch(e){ n = '권한'; }
@@ -15442,6 +15444,12 @@ function applyRole(info){
   const nameEl = document.getElementById('meName');
   if (nameEl && info.name) nameEl.textContent = info.name;
   const allow = NAV_BY_ROLE[role];
+  window.__canSee = p => { const a = NAV_BY_ROLE[window.__ROLE]; return !a || a.includes(p); };
+  document.querySelectorAll('[data-go]').forEach(el => {
+    const ok = window.__canSee(el.dataset.go);
+    const row = el.closest('#dashCounts tr');
+    if (row) { if (!ok) row.remove(); } else el.style.display = ok ? '' : 'none';
+  });
   const btns = [...document.querySelectorAll('#nav button[data-p]')];
   btns.forEach(b => { b.style.display = (!allow || allow.includes(b.dataset.p)) ? '' : 'none'; });
   // 비어 버린 그룹 제목 숨기기
